@@ -3,67 +3,397 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>牆面水分子分佈視覺化系統 | 昱揚工程</title>
+    <title>牆面水分子分佈視覺化系統｜不動產交易漏水檢測與屋況保全｜昱揚工程</title>
+    <meta name="description" content="昱揚工程專利 AI 牆面水分子成像系統（專利申請案號 115119398），非破壞性量化牆體真實物理含水量並輸出多色熱圖與書面報告，從源頭防範民法第354條不動產交屋漏水糾紛。">
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700;900&display=swap');
+        html { scroll-behavior: smooth; }
         body { font-family: 'Noto Sans TC', sans-serif; background-color: #f8fafc; color: #334155; }
-        .bg-corporate { background-color: #334155; } 
-        .text-accent { color: #38bdf8; } 
-        .wave-transition { fill: #334155; } 
+        .bg-corporate { background-color: #1e293b; }
+        .text-accent { color: #38bdf8; }
+
+        /* 互動式 Before/After 拉桿對比樣式 */
+        .ba-container {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 4 / 3;
+            overflow: hidden;
+            user-select: none;
+            background: #0f172a;
+        }
+        .ba-img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            pointer-events: none;
+        }
+        .ba-after-wrap {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            clip-path: inset(0 0 0 50%);
+            pointer-events: none;
+        }
+        .ba-divider {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 50%;
+            width: 3px;
+            background: #ffffff;
+            box-shadow: 0 0 12px rgba(15, 23, 42, 0.85);
+            transform: translateX(-50%);
+            pointer-events: none;
+            z-index: 10;
+        }
+        .ba-handle {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 44px;
+            height: 44px;
+            border-radius: 9999px;
+            background: #0284c7;
+            border: 3px solid #ffffff;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            font-size: 16px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+            pointer-events: none;
+            z-index: 11;
+        }
+        .ba-range {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: ew-resize;
+            z-index: 20;
+            margin: 0;
+        }
+        .scene-tab.is-active {
+            background-color: #0284c7;
+            color: #ffffff;
+            border-color: #0284c7;
+            box-shadow: 0 6px 16px rgba(2, 132, 199, 0.28);
+        }
+        .mode-btn.is-active {
+            background-color: #1e293b;
+            color: #ffffff;
+        }
     </style>
+
+    <!-- GEO 結構化資料：綁定昱揚工程主網域實體與 FAQPage -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": ["HomeAndConstructionBusiness", "LocalBusiness"],
+          "@id": "https://diamondstarx.com/#organization",
+          "name": "昱揚工程有限公司",
+          "url": "https://diamondstarx.com/",
+          "taxID": "85102437",
+          "telephone": ["+886-928-525-887", "+886-2-2277-7602"],
+          "address": {
+            "@type": "PostalAddress",
+            "streetAddress": "中平路26巷30號5樓",
+            "addressLocality": "新莊區",
+            "addressRegion": "新北市",
+            "postalCode": "242",
+            "addressCountry": "TW"
+          },
+          "areaServed": ["台北市", "新北市"]
+        },
+        {
+          "@type": "Service",
+          "@id": "https://jacky990394.github.io/water-image-system/#service",
+          "name": "全屋牆面水分子分佈視覺化檢測系統",
+          "serviceType": "不動產非破壞性漏水檢測與屋況保全報告",
+          "provider": { "@id": "https://diamondstarx.com/#organization" },
+          "url": "https://jacky990394.github.io/water-image-system/",
+          "description": "採用專利申請中之多色特徵標記與 AI 視覺技術（案號 115119398），非破壞性量測全屋牆體真實物理含水量，渲染水分子分佈熱圖並出具正式書面報告與 5 年雲端電子備查，協助買賣雙方與房仲防範民法第 354 條漏水瑕疵爭議。",
+          "offers": {
+            "@type": "AggregateOffer",
+            "lowPrice": "20000",
+            "highPrice": "30000",
+            "priceCurrency": "TWD",
+            "description": "全屋全面檢測參考區間約 NT$ 20,000 至 30,000 元，依實際坪數與檢測牆面面積調整報價。"
+          }
+        },
+        {
+          "@type": "FAQPage",
+          "@id": "https://jacky990394.github.io/water-image-system/#faq",
+          "publisher": { "@id": "https://diamondstarx.com/#organization" },
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "抓漏不是用熱像儀嗎？為什麼用水分子檢測？",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "熱像儀僅測表面溫差，牆內積水若與室溫相同便會失效，且易受環境干擾誤判。水分子檢測則直接穿透建材，偵測內部真實物理含水量，不受物體表面溫度影響，提供絕對客觀的定量數據。"
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "沒下雨的時候，水分子檢測數據有效嗎？",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "絕對有效！混凝土如同海綿，就算天氣放晴表面被風乾甚至曝曬，但深層結構仍會將水分鎖住。儀器能穿透乾燥表面測出含水量，晴天測出的異常水分高值，正是未來爆發壁癌與漏水的精準預告。"
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "昱揚的水分子檢測與其他人的檢測有何不同？",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "傳統檢測憑主觀經驗且不留存數據，非專業人員難以辨識。昱揚導入專利 AI 系統，將量測數值全面數位化渲染出水分子分佈熱圖，並提供正式書面報告與 5 年雲端電子備查，以視覺化科學證據取代自由心證，精準釐清買賣雙方與仲介責任。"
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "全屋水分子成像系統檢測費用大概多少？跟現場單項水分儀檢測有什麼差別？",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "全屋水分子成像系統為全面性多房間檢測，包含逐點量測、AI 多色熱圖渲染、全案書面總結報告與 5 年雲端備查，費用約 2 至 3 萬元（依實際面積調整）；若僅為現場抓漏修繕時針對單一局部位置進行水分儀輔助確認，單項檢測則為 1,200 元/次（不含全屋成像與書面報告）。"
+              }
+            }
+          ]
+        }
+      ]
+    }
+    </script>
 </head>
 <body class="antialiased">
 
-    <!-- 1. 主視覺區置頂 (大標、副標、小標) -->
-    <header class="bg-corporate text-white relative px-6 py-24 md:py-32 flex flex-col items-center text-center overflow-hidden">
+    <!-- 0. 頂部固定導覽列（回連昱揚工程官網 + 頁內快速導覽） -->
+    <nav class="sticky top-0 z-50 bg-slate-900/95 backdrop-blur border-b border-slate-700 text-white">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <a href="https://diamondstarx.com/" class="inline-flex items-center gap-2 text-sm md:text-base font-bold text-sky-400 hover:text-sky-300 transition-colors">
+                <span>← 返回昱揚工程官網</span>
+            </a>
+            <div class="flex items-center gap-2 sm:gap-4 text-xs sm:text-sm font-bold">
+                <a href="#live-proof" class="text-slate-200 hover:text-sky-400 transition-colors">實測成效</a>
+                <a href="#legal-crisis" class="hidden sm:inline text-slate-200 hover:text-sky-400 transition-colors">法規與數據</a>
+                <a href="#pricing" class="text-slate-200 hover:text-sky-400 transition-colors">檢測方案</a>
+                <a href="#faq" class="hidden sm:inline text-slate-200 hover:text-sky-400 transition-colors">技術 FAQ</a>
+                <a href="#contact" class="bg-sky-500 hover:bg-sky-400 text-slate-950 px-3.5 py-1.5 rounded-full font-black transition-colors">立即預約洽詢</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 1. 主視覺區置頂 -->
+    <header class="bg-corporate text-white relative px-6 py-20 md:py-28 flex flex-col items-center text-center overflow-hidden">
         <div class="absolute inset-0 opacity-10" style="background-image: radial-gradient(#94a3b8 1px, transparent 1px); background-size: 24px 24px;"></div>
-        
+
         <div class="relative z-10 max-w-5xl mx-auto w-full">
-            <span class="text-accent font-bold tracking-widest text-sm md:text-base uppercase mb-6 block">Yuyang Engineering Real Estate Security</span>
-            
-            <h1 class="text-4xl md:text-6xl lg:text-7xl font-black mb-8 leading-tight tracking-wide">
+            <span class="text-accent font-bold tracking-widest text-xs md:text-sm uppercase mb-5 block">Yuyang Engineering Real Estate Security｜專利案號 115119398</span>
+
+            <h1 class="text-3xl sm:text-5xl lg:text-6xl font-black mb-6 leading-tight tracking-wide">
                 牆面水分子分佈視覺化系統
             </h1>
-            
-            <p class="text-xl md:text-3xl text-slate-200 font-bold mb-8 leading-relaxed">
-                不動產的健康存摺，提供買賣雙方不動產當下的實際屋況。
+
+            <p class="text-lg md:text-2xl text-slate-200 font-bold mb-6 leading-relaxed max-w-3xl mx-auto">
+                不動產的健康存摺——在牆面「看起來還沒事」之前，就把潛藏水氣量化成客觀證據。
             </p>
-            
-            <p class="text-lg md:text-xl text-accent font-medium max-w-2xl mx-auto tracking-widest bg-slate-800/50 py-3 px-6 rounded-full inline-block border border-slate-600">
+
+            <p class="text-base md:text-lg text-accent font-semibold tracking-wider bg-slate-800/70 py-2.5 px-6 rounded-full inline-block border border-slate-600 mb-10">
                 從「事後糾紛」轉向「事前保全」
             </p>
+
+            <div class="flex flex-wrap justify-center gap-4">
+                <a href="#live-proof" class="bg-sky-500 hover:bg-sky-400 text-slate-950 font-black px-7 py-3.5 rounded-full text-base md:text-lg shadow-lg shadow-sky-500/25 transition-all">
+                    👆 滑動看真實檢測效果
+                </a>
+                <a href="#contact" class="bg-transparent hover:bg-white/10 text-white border-2 border-slate-400 hover:border-white font-bold px-7 py-3.5 rounded-full text-base md:text-lg transition-all">
+                    📞 預約全屋檢測洽詢
+                </a>
+            </div>
         </div>
     </header>
 
-    <!-- 2. 真實案例故事 -->
-    <section class="pt-20 pb-12 px-6 w-full bg-blue-50">
-        <div class="max-w-4xl mx-auto">
-            <div class="bg-white border-l-4 border-red-500 p-8 md:p-10 rounded-r-xl shadow-md text-left">
-                <h3 class="text-xl font-bold text-slate-800 mb-5">
-                    最常聽到的真實案例：
-                </h3>
-                
-                <p class="text-slate-600 text-base md:text-lg leading-relaxed mb-4">
-                    交屋才剛滿半年，幾場連日大雨過後，客廳窗框旁竟悄悄浮出一大片水漬與壁癌。
+    <!-- 2. 核心亮點：互動式真實案例對比（案件 YY-2026-709-01） -->
+    <section id="live-proof" class="py-20 px-4 sm:px-6 bg-white border-b border-slate-200">
+        <div class="max-w-5xl mx-auto">
+            <div class="text-center mb-10">
+                <span class="inline-block bg-blue-50 text-blue-700 font-bold text-xs md:text-sm px-4 py-1.5 rounded-full border border-blue-200 mb-3">
+                    真實全屋檢測實測｜案件編號 YY-2026-709-01（檢測日期 2026-07-09）
+                </span>
+                <h2 class="text-3xl md:text-4xl font-black text-slate-800 mb-4">
+                    眼見為憑：為什麼屋主與買家看過都說「真的有差」？
+                </h2>
+                <p class="text-slate-600 text-base md:text-lg max-w-3xl mx-auto">
+                    切換下方 4 個真實房間場景，左右拖曳藍色拉桿，親眼見證肉眼無異狀的牆面底下藏著什麼數據。
                 </p>
-                <p class="text-slate-600 text-base md:text-lg leading-relaxed mb-4">
-                    新屋主黃先生急忙聯絡仲介通知原屋主江小姐請求漏水修繕，江小姐滿腹委屈地說：<strong class="text-slate-800">「我住了十年都沒事了，也有可能是你裝潢時破壞到外牆防水層，如何說是在我持有期間就發生的狀況？」</strong>
-                </p>
-                <p class="text-red-600 text-base md:text-lg leading-relaxed font-bold">
-                    夾在中間的房仲小王滿臉無奈。交屋前沒有留下客觀的科學檢測數據，如今死無對證，雙方只能憑著「自由心證」互相指責。眼看不僅案件可能產生退款糾紛，接下來無止盡的調解會與法律訴訟，更將嚴重耗費三方巨大的時間與金錢。望著那片漏水的牆，這場糾紛注定沒有贏家。
-                </p>
+            </div>
+
+            <!-- 4 大說服力場景切換按鈕 -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6" role="tablist" aria-label="實測場景切換">
+                <button type="button" class="scene-tab is-active text-left p-3.5 rounded-xl border-2 border-slate-200 bg-slate-50 hover:border-sky-400 transition-all" data-scene="bath">
+                    <span class="block text-xs font-extrabold uppercase tracking-wider opacity-80">場景 1・最震撼反差</span>
+                    <span class="block font-black text-sm sm:text-base mt-0.5">浴室門框：雪白卻爆表 3.7</span>
+                </button>
+                <button type="button" class="scene-tab text-left p-3.5 rounded-xl border-2 border-slate-200 bg-slate-50 hover:border-sky-400 transition-all" data-scene="bed2">
+                    <span class="block text-xs font-extrabold uppercase tracking-wider opacity-80">場景 2・隱患現形</span>
+                    <span class="block font-black text-sm sm:text-base mt-0.5">次臥窗框：大片 1.8 紅區</span>
+                </button>
+                <button type="button" class="scene-tab text-left p-3.5 rounded-xl border-2 border-slate-200 bg-slate-50 hover:border-sky-400 transition-all" data-scene="master">
+                    <span class="block text-xs font-extrabold uppercase tracking-wider opacity-80">場景 3・晴天照樣測</span>
+                    <span class="block font-black text-sm sm:text-base mt-0.5">主臥窗下：大藍天抓出 1.8</span>
+                </button>
+                <button type="button" class="scene-tab text-left p-3.5 rounded-xl border-2 border-slate-200 bg-slate-50 hover:border-sky-400 transition-all" data-scene="safe">
+                    <span class="block text-xs font-extrabold uppercase tracking-wider opacity-80">場景 4・絕不浮報</span>
+                    <span class="block font-black text-sm sm:text-base mt-0.5">主臥安全區：客觀判定正常</span>
+                </button>
+            </div>
+
+            <!-- 展示主卡 -->
+            <div class="bg-slate-50 p-4 sm:p-6 md:p-8 rounded-2xl border border-slate-200 shadow-lg">
+                <!-- 頂部場景說明＋檢視模式切換 -->
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5">
+                    <div>
+                        <span id="scene-badge" class="inline-block text-xs font-black px-3 py-1 rounded-full bg-red-100 text-red-700 mb-2">
+                            高風險超標實證
+                        </span>
+                        <h3 id="scene-title" class="text-xl md:text-2xl font-black text-slate-800">
+                            浴室 B 門框：表面乾淨無異狀，門檻下方卻爆表 3.7 紫紅超標
+                        </h3>
+                    </div>
+                    <div class="inline-flex bg-slate-200 p-1 rounded-lg self-start shrink-0">
+                        <button type="button" id="btn-mode-slider" class="mode-btn is-active px-3.5 py-1.5 rounded-md text-xs sm:text-sm font-bold transition-colors">
+                            左右拉桿對比
+                        </button>
+                        <button type="button" id="btn-mode-side" class="mode-btn px-3.5 py-1.5 rounded-md text-xs sm:text-sm font-bold text-slate-700 transition-colors">
+                            雙圖並排對照
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 模式 A：互動式左右拉桿 -->
+                <div id="view-slider" class="rounded-xl overflow-hidden border border-slate-300 shadow-inner">
+                    <div class="ba-container">
+                        <img id="ba-before-img" src="./images/bath-before.jpg" alt="分析前現場原圖" class="ba-img">
+                        <div id="ba-after-wrap" class="ba-after-wrap">
+                            <img id="ba-after-img" src="./images/bath-after.jpg" alt="分析後水分子熱圖" class="ba-img">
+                        </div>
+                        <span class="absolute top-3 left-3 z-10 bg-slate-900/80 text-white text-xs sm:text-sm font-bold px-3 py-1 rounded-full pointer-events-none">
+                            ← 分析前（現場原圖）
+                        </span>
+                        <span class="absolute top-3 right-3 z-10 bg-sky-600/90 text-white text-xs sm:text-sm font-bold px-3 py-1 rounded-full pointer-events-none">
+                            分析後（AI 熱圖）→
+                        </span>
+                        <div id="ba-divider" class="ba-divider"></div>
+                        <div id="ba-handle" class="ba-handle">⇄</div>
+                        <input id="ba-range" type="range" min="0" max="100" value="50" class="ba-range" aria-label="左右拖曳比較分析前後影像">
+                    </div>
+                </div>
+
+                <!-- 模式 B：雙圖並排對照 -->
+                <div id="view-side" class="hidden grid md:grid-cols-2 gap-5">
+                    <div class="flex flex-col">
+                        <div class="bg-slate-200 text-slate-700 font-bold py-2.5 px-4 rounded-t-xl text-center text-sm tracking-widest">
+                            分析前（現場原圖）
+                        </div>
+                        <div class="w-full aspect-[4/3] bg-slate-900 border-x border-slate-200 overflow-hidden">
+                            <img id="side-before-img" src="./images/bath-before.jpg" alt="分析前現場原圖" class="w-full h-full object-cover">
+                        </div>
+                    </div>
+                    <div class="flex flex-col">
+                        <div class="bg-sky-100 text-sky-800 font-bold py-2.5 px-4 rounded-t-xl text-center text-sm tracking-widest">
+                            分析後（AI 水分子熱圖標記）
+                        </div>
+                        <div class="w-full aspect-[4/3] bg-slate-900 border-x border-sky-200 overflow-hidden">
+                            <img id="side-after-img" src="./images/bath-after.jpg" alt="分析後水分子熱圖" class="w-full h-full object-cover">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 場景專業解讀 -->
+                <div id="scene-box" class="mt-5 p-5 rounded-xl bg-red-50 border-l-4 border-red-500">
+                    <p id="scene-desc" class="text-slate-700 text-sm sm:text-base leading-relaxed font-medium">
+                        <strong class="text-red-700">檢測發現：</strong>肉眼看是一面雪白無瑕的浴室門框，但透過水分子成像系統量化後，上半部皆為 1.0 乾燥安全值，門檻底部卻瞬間爆出 <strong>3.7 紫紅超標與 1.8 / 2.0 高風險熱區</strong>。上下界線精準區隔，讓屋主不用憑空猜測，直接鎖定門框滲水問題。
+                    </p>
+                </div>
+
+                <!-- 色階判讀說明 -->
+                <div class="mt-5 flex flex-wrap items-center justify-center gap-3 text-xs sm:text-sm font-bold text-slate-600 pt-4 border-t border-slate-200">
+                    <span class="inline-flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded-full bg-slate-400 inline-block"></span>灰色：安全乾燥區（1.0～1.3）</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded-full bg-yellow-400 inline-block"></span>黃色：中度風險區（1.4～1.7）</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded-full bg-red-500 inline-block"></span>紅色／紫紅：高度風險超標區（1.8 以上）</span>
+                </div>
+
+                <!-- 正式報告「全案檢測總結」預覽 -->
+                <div class="mt-8 bg-white rounded-xl border border-slate-200 p-5 sm:p-6">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-slate-100">
+                        <h4 class="font-black text-slate-800 text-base sm:text-lg">📋 正式報告交付範例：YY-2026-709-01 全案檢測總結</h4>
+                        <span class="text-xs font-bold bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-md border border-emerald-200">交屋存證・修繕依據</span>
+                    </div>
+                    <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs sm:text-sm text-slate-600">
+                        <div class="bg-slate-50 p-3.5 rounded-lg border border-slate-100">
+                            <div class="font-black text-slate-800 mb-1.5">【次臥】4 組圖說</div>
+                            <p class="leading-relaxed">窗框左側與下半部為中度風險；C 欄窗框右側偵測出<strong class="text-red-600">高度風險區</strong>並伴隨輕微壁癌。</p>
+                        </div>
+                        <div class="bg-slate-50 p-3.5 rounded-lg border border-slate-100">
+                            <div class="font-black text-slate-800 mb-1.5">【主臥】6 組圖說</div>
+                            <p class="leading-relaxed">圖 3 明確判定為<strong class="text-emerald-700">安全區</strong>；圖 6 窗框左下方抓出一處<strong class="text-red-600">高風險區</strong>及中度風險區。</p>
+                        </div>
+                        <div class="bg-slate-50 p-3.5 rounded-lg border border-slate-100">
+                            <div class="font-black text-slate-800 mb-1.5">【浴室】3 組圖說</div>
+                            <p class="leading-relaxed">A 欄上方皆屬<strong class="text-emerald-700">安全區</strong>；兩處浴室門框下方數值<strong class="text-red-600">超標偏高</strong>，確認有滲水風險。</p>
+                        </div>
+                        <div class="bg-slate-50 p-3.5 rounded-lg border border-slate-100">
+                            <div class="font-black text-slate-800 mb-1.5">【和室】4 組圖說</div>
+                            <p class="leading-relaxed">窗框左側與下方呈現中度風險區，並同步標記天花板 &gt;1mm 裂縫與輕微壁癌位置。</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 完整 PDF 報告下載 + 立即諮詢 -->
+                <div class="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
+                    <a href="./YY-2026-709-01.pdf" target="_blank" class="inline-flex items-center justify-center gap-2.5 bg-slate-800 hover:bg-slate-700 text-white text-sm sm:text-base font-bold py-3.5 px-7 rounded-full transition-all shadow-md w-full sm:w-auto">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                        檢視完整 11 頁實務報告 (PDF)
+                    </a>
+                    <a href="#contact" class="inline-flex items-center justify-center gap-2 bg-sky-600 hover:bg-sky-500 text-white text-sm sm:text-base font-black py-3.5 px-7 rounded-full transition-all shadow-md shadow-sky-600/25 w-full sm:w-auto">
+                        💬 想幫房子做同款檢測？立即洽詢
+                    </a>
+                </div>
             </div>
         </div>
     </section>
 
-    <!-- 3. 法規痛點與 4. 官方數據表格 -->
-    <section class="pb-20 px-6 w-full bg-blue-50">
+    <!-- 3. 真實案例故事 + 法規痛點 + 官方數據表格 -->
+    <section id="legal-crisis" class="py-20 px-6 w-full bg-blue-50">
         <div class="max-w-5xl mx-auto">
+            <!-- 真實故事 -->
+            <div class="max-w-4xl mx-auto mb-16">
+                <div class="bg-white border-l-4 border-red-500 p-8 md:p-10 rounded-r-xl shadow-md text-left">
+                    <h3 class="text-xl font-bold text-slate-800 mb-5">最常聽到的真實案例：</h3>
+                    <p class="text-slate-600 text-base md:text-lg leading-relaxed mb-4">
+                        交屋才剛滿半年，幾場連日大雨過後，客廳窗框旁竟悄悄浮出一大片水漬與壁癌。
+                    </p>
+                    <p class="text-slate-600 text-base md:text-lg leading-relaxed mb-4">
+                        新屋主黃先生急忙聯絡仲介通知原屋主江小姐請求漏水修繕，江小姐滿腹委屈地說：<strong class="text-slate-800">「我住了十年都沒事了，也有可能是你裝潢時破壞到外牆防水層，如何說是在我持有期間就發生的狀況？」</strong>
+                    </p>
+                    <p class="text-red-600 text-base md:text-lg leading-relaxed font-bold">
+                        夾在中間的房仲小王滿臉無奈。交屋前沒有留下客觀的科學檢測數據，如今死無對證，雙方只能憑著「自由心證」互相指責。眼看不僅案件可能產生退款糾紛，接下來無止盡的調解會與法律訴訟，更將嚴重耗費三方巨大的時間與金錢。望著那片漏水的牆，這場糾紛注定沒有贏家。
+                    </p>
+                </div>
+            </div>
+
             <!-- 痛點標題 -->
             <div class="text-center mb-12">
                 <span class="text-red-500 font-bold tracking-widest text-sm md:text-base uppercase mb-4 block">Real Estate Transaction Crisis</span>
-                <h2 class="text-4xl md:text-5xl font-black text-slate-800 mb-6 leading-tight">不動產交易的最大地雷：<span class="text-red-600">物之瑕疵擔保</span></h2>
+                <h2 class="text-3xl md:text-5xl font-black text-slate-800 mb-6 leading-tight">不動產交易的最大地雷：<span class="text-red-600">物之瑕疵擔保</span></h2>
                 <p class="text-slate-600 text-lg max-w-3xl mx-auto leading-relaxed">
                     依《民法》第 354 條規定，賣方負有「無過失責任」。爭議核心往往在於第 365 條的時點判定——<strong class="text-slate-800">「這究竟是交屋前的舊傷，還是交屋後的新損？」</strong>
                 </p>
@@ -72,7 +402,7 @@
             <!-- 數據表格 -->
             <div class="bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
                 <div class="bg-slate-100 px-6 py-4 border-b border-slate-200">
-                    <h3 class="font-bold text-slate-700 text-lg">全台不動產交易滲漏水法律爭議實績 (110-114年)</h3>
+                    <h3 class="font-bold text-slate-700 text-lg">全台不動產交易滲漏水法律爭議實績 (110–114年)</h3>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-left border-collapse min-w-[600px]">
@@ -125,172 +455,318 @@
         </div>
     </section>
 
-    <!-- 5. 解決方案與四大優勢 -->
+    <!-- 4. 解決方案與四大優勢 -->
     <section class="bg-slate-100 py-20 px-6 border-t border-slate-200">
         <div class="max-w-6xl mx-auto">
-            <h2 class="text-3xl md:text-4xl font-bold text-center text-slate-800 mb-16">昱揚工程的數位防護網</h2>
-            <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
-                <div class="bg-white p-8 rounded-xl shadow-sm border border-slate-200 transition-shadow hover:shadow-md">
-                    <h3 class="text-2xl font-bold text-slate-800 mb-4 tracking-wide">直觀易懂的視覺化</h3>
+            <h2 class="text-3xl md:text-4xl font-bold text-center text-slate-800 mb-14">昱揚工程的數位防護網</h2>
+            <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div class="bg-white p-7 rounded-xl shadow-sm border border-slate-200 hover:shadow-md transition-shadow">
+                    <h3 class="text-xl font-bold text-slate-800 mb-3">直觀易懂的視覺化</h3>
                     <p class="text-slate-600 text-base leading-relaxed">
                         清楚的顏色區分，將艱澀的水分子數值轉化為熱圖，不需要內行人也能明白分辨牆面狀態。
                     </p>
                 </div>
-                <div class="bg-white p-8 rounded-xl shadow-sm border border-slate-200 transition-shadow hover:shadow-md">
-                    <h3 class="text-2xl font-bold text-slate-800 mb-4 tracking-wide">精確的屋況快照</h3>
+                <div class="bg-white p-7 rounded-xl shadow-sm border border-slate-200 hover:shadow-md transition-shadow">
+                    <h3 class="text-xl font-bold text-slate-800 mb-3">精確的屋況快照</h3>
                     <p class="text-slate-600 text-base leading-relaxed">
-                        完整紀錄賣家售屋時，或是買家買屋當下的客觀屋況，確實的圖說大大減低仲介的壓力。
+                        完整紀錄賣家售屋時，或是買家買屋當下的客觀屋況，確實的圖說大幅減低仲介與買賣雙方壓力。
                     </p>
                 </div>
-                <div class="bg-white p-8 rounded-xl shadow-sm border border-slate-200 transition-shadow hover:shadow-md">
-                    <h3 class="text-2xl font-bold text-slate-800 mb-4 tracking-wide">雲端電子備查</h3>
+                <div class="bg-white p-7 rounded-xl shadow-sm border border-slate-200 hover:shadow-md transition-shadow">
+                    <h3 class="text-xl font-bold text-slate-800 mb-3">雲端電子備查 5 年</h3>
                     <p class="text-slate-600 text-base leading-relaxed">
-                        取得數值並輸入系統分析後，提交正式書面報告，且電子檔案資料將嚴格備查 5 年，確保證據時效。
+                        取得數值並輸入系統分析後，提交正式書面報告，電子檔案嚴格備查 5 年，涵蓋民法瑕疵擔保時效。
                     </p>
                 </div>
-                <div class="bg-white p-8 rounded-xl shadow-sm border border-slate-200 transition-shadow hover:shadow-md">
-                    <h3 class="text-2xl font-bold text-slate-800 mb-4 tracking-wide">極高的性價比</h3>
+                <div class="bg-white p-7 rounded-xl shadow-sm border border-slate-200 hover:shadow-md transition-shadow">
+                    <h3 class="text-xl font-bold text-slate-800 mb-3">高性價比的交易保險</h3>
                     <p class="text-slate-600 text-base leading-relaxed">
-                        實惠的檢測價格，為交易買上一份保險。其價值絕非日後打官司，以及買、賣、仲介三方所耗費的時間金錢可比擬。
+                        相較於千萬房產或日後動輒數十萬的修繕官司與調解心力，事前花一筆透明預算做好保全最划算。
                     </p>
                 </div>
             </div>
+        </div>
+    </section>
+
+    <!-- 5. 檢測方案與透明價格說明（清楚區分全屋系統 vs 局部單項檢測） -->
+    <section id="pricing" class="py-20 px-6 bg-white border-t border-slate-200">
+        <div class="max-w-5xl mx-auto">
+            <div class="text-center mb-12">
+                <span class="text-sky-600 font-bold tracking-widest text-sm uppercase mb-2 block">Transparent Service Scope</span>
+                <h2 class="text-3xl md:text-4xl font-black text-slate-800 mb-4">服務方案與參考費用說明</h2>
+                <p class="text-slate-600 text-base md:text-lg max-w-3xl mx-auto">
+                    依您的需求選擇「全屋影像存證」或「現場抓漏局部檢測」，方案內容公開透明、絕無隱藏費用。
+                </p>
+            </div>
+
+            <div class="grid md:grid-cols-5 gap-6 items-stretch">
+                <!-- 主打方案：全屋水分子成像系統 -->
+                <div class="md:col-span-3 bg-slate-900 text-white p-8 rounded-2xl border-2 border-sky-500 shadow-xl flex flex-col justify-between relative">
+                    <div>
+                        <span class="inline-block bg-sky-500 text-slate-950 text-xs font-black px-3 py-1 rounded-full mb-4">本頁主打・交屋存證／全屋健檢</span>
+                        <h3 class="text-2xl font-black mb-2">全屋水分子成像系統檢測</h3>
+                        <p class="text-slate-300 text-sm mb-6">適合二手屋買賣交屋前保全、房仲安心成交、屋主裝潢前全面屋況建檔</p>
+                        <div class="mb-6 pb-6 border-b border-slate-700">
+                            <span class="text-3xl sm:text-4xl font-black text-sky-400">NT$ 20,000 ～ 30,000</span>
+                            <span class="text-slate-300 text-sm font-bold block mt-1">依實際坪數與檢測牆面面積調整評估</span>
+                        </div>
+                        <ul class="space-y-3 text-sm sm:text-base text-slate-200 mb-8">
+                            <li class="flex items-start gap-2.5"><span class="text-sky-400 font-black">✓</span><span>全屋多區域（主臥、次臥、浴室、客廳等）系統化逐點物理含水檢測</span></li>
+                            <li class="flex items-start gap-2.5"><span class="text-sky-400 font-black">✓</span><span>專利 AI 多色特徵熱圖渲染，逐面產出「分析前／分析後」對照圖</span></li>
+                            <li class="flex items-start gap-2.5"><span class="text-sky-400 font-black">✓</span><span>交付完整正式書面分析報告（含裂縫、壁癌與全案檢測總結）</span></li>
+                            <li class="flex items-start gap-2.5"><span class="text-sky-400 font-black">✓</span><span>電子報告檔案由昱揚工程雲端備查 5 年，保障日後追溯佐證</span></li>
+                        </ul>
+                    </div>
+                    <a href="#contact" class="block text-center bg-sky-500 hover:bg-sky-400 text-slate-950 font-black py-3.5 px-6 rounded-xl text-base transition-colors">
+                        預約全屋成像檢測與估價 →
+                    </a>
+                </div>
+
+                <!-- 對照說明：現場抓漏局部檢測 -->
+                <div class="md:col-span-2 bg-slate-50 text-slate-800 p-8 rounded-2xl border border-slate-200 flex flex-col justify-between">
+                    <div>
+                        <span class="inline-block bg-slate-200 text-slate-700 text-xs font-bold px-3 py-1 rounded-full mb-4">局部抓漏輔助</span>
+                        <h3 class="text-xl font-black mb-2">現場抓漏・單項水分儀檢測</h3>
+                        <p class="text-slate-500 text-sm mb-6">適合已經發現單一局部漏水點，於現場抓漏勘估時搭配使用的單項儀器確認</p>
+                        <div class="mb-6 pb-6 border-b border-slate-200">
+                            <span class="text-2xl sm:text-3xl font-black text-slate-800">NT$ 1,200</span>
+                            <span class="text-slate-500 text-sm font-bold"> / 次</span>
+                        </div>
+                        <ul class="space-y-3 text-sm text-slate-600 mb-8">
+                            <li class="flex items-start gap-2"><span class="text-slate-400 font-bold">•</span><span>針對單一漏水疑慮區現場判讀水分數值</span></li>
+                            <li class="flex items-start gap-2"><span class="text-slate-400 font-bold">•</span><span>可依現場需求另搭配熱像儀、牆內雷達或水壓測試</span></li>
+                            <li class="flex items-start gap-2"><span class="text-slate-400 font-bold">•</span><span>不含全屋多面牆熱圖成像、書面報告與 5 年雲端備查</span></li>
+                        </ul>
+                    </div>
+                    <a href="https://diamondstarx.com/" class="block text-center bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 font-bold py-3 px-5 rounded-xl text-sm transition-colors">
+                        前往官網看單項抓漏與實記 →
+                    </a>
+                </div>
+            </div>
+
+            <p class="text-center text-xs sm:text-sm text-slate-500 mt-6">
+                ※ 以上金額均為參考區間，實際檢測費用會隨時間、物價及建物坪數、檢測牆面數量與現場條件評估報價為準。
+            </p>
         </div>
     </section>
 
     <!-- 6. 常見專業問答 (QA) -->
-    <section class="py-20 px-6 max-w-4xl mx-auto">
-        <h2 class="text-3xl md:text-4xl font-bold text-center text-slate-800 mb-12">專業技術解惑 FAQ</h2>
-        <div class="space-y-6">
-            <!-- Q1 -->
-            <div class="bg-white p-6 md:p-8 rounded-xl shadow-sm border border-slate-200">
-                <h3 class="text-xl font-bold text-slate-800 mb-3 flex items-start gap-3">
-                    <span class="text-blue-500 font-black">Q1：</span>
-                    抓漏不是用熱像儀嗎？為什麼用水分子檢測？
-                </h3>
-                <p class="text-slate-600 text-base md:text-lg leading-relaxed md:pl-11">
-                    熱像儀僅測「表面溫差」，牆內積水若與室溫相同便會失效，且易受環境干擾誤判。水分子檢測則直接穿透建材，偵測內部「真實物理含水量」，不受物體表面溫度影響，提供絕對客觀的定量數據。
-                </p>
-            </div>
-            <!-- Q2 -->
-            <div class="bg-white p-6 md:p-8 rounded-xl shadow-sm border border-slate-200">
-                <h3 class="text-xl font-bold text-slate-800 mb-3 flex items-start gap-3">
-                    <span class="text-blue-500 font-black">Q2：</span>
-                    沒下雨的時候，水分子檢測數據有效嗎？
-                </h3>
-                <p class="text-slate-600 text-base md:text-lg leading-relaxed md:pl-11">
-                    絕對有效！混凝土如同海綿，就算天氣放晴表面被風乾甚至曝曬，但深層結構仍會將水分死死鎖住。儀器能穿透乾燥表面測出含水量。晴天測出的異常水分高值，正是未來爆發壁癌與漏水的精準預告。
-                </p>
-            </div>
-            <!-- Q3 -->
-            <div class="bg-white p-6 md:p-8 rounded-xl shadow-sm border border-slate-200">
-                <h3 class="text-xl font-bold text-slate-800 mb-3 flex items-start gap-3">
-                    <span class="text-blue-500 font-black">Q3：</span>
-                    昱揚的水分子檢測與其他人的檢測有何不同？
-                </h3>
-                <p class="text-slate-600 text-base md:text-lg leading-relaxed md:pl-11">
-                    傳統檢測憑主觀經驗且不留存數據，且非專業人員難以辨識。昱揚導入專利 AI 系統，將量測數值全面數位化渲染出「水分子分佈熱圖」。以視覺化科學證據取代自由心證，精準釐清責任，真正保護買賣雙方與仲介。
-                </p>
+    <section id="faq" class="py-20 px-6 bg-slate-50 border-t border-slate-200">
+        <div class="max-w-4xl mx-auto">
+            <h2 class="text-3xl md:text-4xl font-bold text-center text-slate-800 mb-12">專業技術解惑 FAQ</h2>
+            <div class="space-y-5">
+                <div class="bg-white p-6 md:p-8 rounded-xl shadow-sm border border-slate-200">
+                    <h3 class="text-lg md:text-xl font-bold text-slate-800 mb-3 flex items-start gap-3">
+                        <span class="text-sky-600 font-black">Q1：</span>
+                        抓漏不是用熱像儀嗎？為什麼用水分子檢測？
+                    </h3>
+                    <p class="text-slate-600 text-base leading-relaxed md:pl-11">
+                        熱像儀僅測「表面溫差」，牆內積水若與室溫相同便會失效，且易受環境干擾誤判。水分子檢測則直接穿透建材，偵測內部「真實物理含水量」，不受物體表面溫度影響，提供客觀的定量數據。
+                    </p>
+                </div>
+                <div class="bg-white p-6 md:p-8 rounded-xl shadow-sm border border-slate-200">
+                    <h3 class="text-lg md:text-xl font-bold text-slate-800 mb-3 flex items-start gap-3">
+                        <span class="text-sky-600 font-black">Q2：</span>
+                        沒下雨的時候，水分子檢測數據有效嗎？
+                    </h3>
+                    <p class="text-slate-600 text-base leading-relaxed md:pl-11">
+                        絕對有效！混凝土如同海綿，就算天氣放晴表面被風乾甚至曝曬（正如上方主臥實測中窗外大藍天的案例），深層結構仍會將水分鎖住。儀器能穿透乾燥表面測出含水量，晴天測出的異常高值正是未來爆發壁癌與漏水的預告。
+                    </p>
+                </div>
+                <div class="bg-white p-6 md:p-8 rounded-xl shadow-sm border border-slate-200">
+                    <h3 class="text-lg md:text-xl font-bold text-slate-800 mb-3 flex items-start gap-3">
+                        <span class="text-sky-600 font-black">Q3：</span>
+                        昱揚的水分子檢測與其他人的檢測有何不同？
+                    </h3>
+                    <p class="text-slate-600 text-base leading-relaxed md:pl-11">
+                        傳統檢測憑主觀經驗且不留存數據，非專業人員難以辨識。昱揚導入專利 AI 系統，將量測數值全面數位化渲染出「水分子分佈熱圖」，安全區就明確標示安全、高風險區清楚標出數值，以視覺化科學證據取代自由心證，真正保護買賣雙方與仲介。
+                    </p>
+                </div>
+                <div class="bg-white p-6 md:p-8 rounded-xl shadow-sm border border-slate-200">
+                    <h3 class="text-lg md:text-xl font-bold text-slate-800 mb-3 flex items-start gap-3">
+                        <span class="text-sky-600 font-black">Q4：</span>
+                        為什麼全屋水分子成像系統與現場單項檢測的費用不同？
+                    </h3>
+                    <p class="text-slate-600 text-base leading-relaxed md:pl-11">
+                        現場抓漏時的 $1,200 單項水分儀檢測，是針對單一漏水點進行現場判讀；而「全屋水分子成像系統（約 2～3 萬元，依面積調整）」則需於全室各房間牆面建立座標格點、逐點紀錄物理含水率、進行 AI 影像熱圖運算，並出具完整書面報告與 5 年雲端電子備查，兩者服務規模與交付成果完全不同。
+                    </p>
+                </div>
             </div>
         </div>
     </section>
 
-    <!-- 7. 實績展示區塊 (Before/After 雙欄對比) -->
-    <section class="pb-20 px-6 max-w-5xl mx-auto">
-        <div class="text-center mb-12">
-            <h2 class="text-3xl md:text-4xl font-bold text-slate-800 mb-4">實務檢測分析報告</h2>
-            <p class="text-slate-600 text-lg">案件編號：YY20260301 (為保護客戶隱私，已隱去個資)</p>
-        </div>
-
-        <div class="bg-white p-4 md:p-8 rounded-2xl shadow-lg border border-slate-200">
-            <div class="mb-8 border-l-4 border-blue-500 pl-4">
-                <h3 class="text-xl font-bold text-slate-800 mb-2">多色特徵標記解析</h3>
-                <p class="text-slate-600 text-base">
-                    系統將牆面水分子濃度量化。如圖所示，安全乾燥區域以灰色/透明呈現；當偵測到潛在水源，數值攀升至警戒範圍，系統將自動生成紅色熱區，精準標定肉眼無法察覺的水氣積累。
-                </p>
-            </div>
-            
-            <!-- Before & After 圖片並排對比區塊 -->
-            <div class="grid md:grid-cols-2 gap-6 mb-8">
-                
-                <!-- 分析前 (左側) -->
-                <div class="flex flex-col">
-                    <div class="bg-slate-100 text-slate-700 font-bold py-3 px-6 rounded-t-xl text-center border border-slate-200 border-b-0 tracking-widest">
-                        分析前 (現場原圖)
-                    </div>
-                    <!-- 圖片容器 (設定統一比例，避免左右高低不齊) -->
-                    <div class="w-full aspect-[4/3] bg-slate-200 border-x border-slate-200 relative overflow-hidden">
-                        <img src="./before.jpg" alt="分析前現場原圖" class="w-full h-full object-cover">
-                    </div>
-                    <div class="bg-white border border-slate-200 border-t-0 rounded-b-xl p-4 text-center">
-                        <p class="text-slate-500 font-medium">檢查時表面無異狀</p>
-                    </div>
-                </div>
-
-                <!-- 分析後 (右側) -->
-                <div class="flex flex-col">
-                    <div class="bg-blue-50 text-blue-700 font-bold py-3 px-6 rounded-t-xl text-center border border-blue-100 border-b-0 tracking-widest">
-                        分析後 (熱圖標記)
-                    </div>
-                    <!-- 圖片容器 -->
-                    <div class="w-full aspect-[4/3] bg-slate-200 border-x border-blue-100 relative overflow-hidden">
-                        <img src="./after.jpg" alt="分析後熱圖標記" class="w-full h-full object-cover">
-                    </div>
-                    <div class="bg-red-50 border border-blue-100 border-t-0 rounded-b-xl p-4 text-center">
-                        <p class="text-red-600 font-bold">窗框右下角數值高達 3.0 確定有滲漏水跡象</p>
-                    </div>
-                </div>
-
-            </div>
-
-            <!-- PDF 完整報告下載按鈕 -->
-            <div class="mt-10 text-center border-t border-slate-100 pt-8">
-                <a href="./w_report.pdf" target="_blank" class="inline-flex items-center justify-center gap-3 bg-slate-700 hover:bg-blue-600 text-white text-base md:text-lg font-bold py-4 px-8 rounded-full transition-all duration-300 border border-slate-600 hover:border-blue-500 shadow-lg hover:shadow-blue-500/30 w-full md:w-auto">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
-                    點此檢視 / 下載完整實務報告 (PDF)
-                </a>
-                <p class="text-slate-500 text-sm mt-4 font-medium">內含詳細多色特徵熱圖與完整案場數據總結</p>
-            </div>
-        </div>
-    </section>
-
-    <!-- 8. 頁尾 (專利與公司資料並列) -->
-    <footer class="bg-corporate text-slate-300 py-16 border-t-4 border-blue-500">
+    <!-- 7. 行動呼籲與頁尾 -->
+    <footer id="contact" class="bg-corporate text-slate-300 py-16 border-t-4 border-sky-500">
         <div class="max-w-6xl mx-auto px-6">
             <div class="text-center mb-12">
-                <h2 class="text-2xl md:text-3xl font-bold text-white mb-6">
-                    「領先一步的科技，是維護品牌聲譽最強的盾牌。」
+                <span class="text-sky-400 font-bold tracking-widest text-sm uppercase mb-3 block">Book Your Inspection</span>
+                <h2 class="text-2xl md:text-4xl font-black text-white mb-5">
+                    「領先一步的科技，是維護資產與品牌聲譽最強的盾牌。」
                 </h2>
-                <p class="text-lg text-slate-300 max-w-2xl mx-auto">
-                    漏水糾紛不應是不動產交易的必然風險。我司誠摯邀請 貴司共同建立「不動產交易安全新標準」，為消費者提供高標準的交易安全保障。
+                <p class="text-base md:text-lg text-slate-300 max-w-2xl mx-auto mb-8">
+                    無論您是準備交屋的屋主、想避免事後爭議的買賣雙方，或是希望建立安心成交標準的房仲團隊，歡迎直接聯繫我們評估檢測面積與排程。
                 </p>
+
+                <!-- 明確洽詢按鈕群 -->
+                <div class="flex flex-wrap justify-center gap-4">
+                    <a href="tel:0928525887" class="inline-flex items-center justify-center gap-2 bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-base md:text-lg px-8 py-4 rounded-full shadow-lg shadow-sky-500/25 transition-all">
+                        📞 專線洽詢：0928-525887
+                    </a>
+                    <a href="tel:0222777602" class="inline-flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 text-white border border-slate-500 font-bold text-base md:text-lg px-7 py-4 rounded-full transition-all">
+                        ☎️ 公司市話：02-2277-7602
+                    </a>
+                    <a href="https://diamondstarx.com/" class="inline-flex items-center justify-center gap-2 bg-transparent hover:bg-white/10 text-sky-300 border border-sky-400/60 font-bold text-base md:text-lg px-7 py-4 rounded-full transition-all">
+                        🌐 前往昱揚工程官網
+                    </a>
+                </div>
             </div>
-            
+
             <div class="grid md:grid-cols-2 gap-8 max-w-5xl mx-auto">
-                <div class="bg-slate-800/40 p-6 md:p-8 rounded-xl border border-slate-600 shadow-lg text-left">
+                <div class="bg-slate-800/60 p-6 md:p-8 rounded-xl border border-slate-700 shadow-lg text-left">
                     <h3 class="text-xl font-bold text-white mb-4 tracking-wider">昱揚工程有限公司</h3>
-                    <div class="space-y-3 text-sm md:text-base">
-                        <p><span class="text-accent font-bold mr-2">專案負責：</span>洪健智 講師</p>
+                    <div class="space-y-2.5 text-sm md:text-base">
+                        <p><span class="text-accent font-bold mr-2">專案負責：</span>洪健智 講師（救國團抓漏實務課程講師）</p>
                         <p><span class="text-accent font-bold mr-2">聯絡電話：</span>0928-525887 / 02-2277-7602</p>
                         <p><span class="text-accent font-bold mr-2">公司地址：</span>新北市新莊區中平路26巷30號5樓</p>
+                        <p><span class="text-accent font-bold mr-2">統一編號：</span>85102437</p>
                     </div>
                 </div>
 
-                <div class="bg-slate-800/40 p-6 md:p-8 rounded-xl border border-slate-600 shadow-lg text-left flex flex-col justify-center">
+                <div class="bg-slate-800/60 p-6 md:p-8 rounded-xl border border-slate-700 shadow-lg text-left flex flex-col justify-center">
                     <p class="text-accent font-bold mb-3 text-lg md:text-xl flex items-center gap-2">
                         🛡️ 獨家專利技術
                     </p>
                     <p class="text-slate-200 text-sm md:text-base leading-relaxed">
-                        本系統採用「一種基於多色特徵標記與人工智慧視覺之建築物瑕疵自動診斷系統及方法」，中華民國智慧財產局專利案號：115119398（申請中）。
+                        本系統採用「一種基於多色特徵標記與人工智慧視覺之建築物瑕疵自動診斷系統及方法」，中華民國智慧財產局發明專利案號：115119398（申請中）。
                     </p>
                 </div>
             </div>
-            
+
             <div class="mt-12 text-center text-sm text-slate-400 font-mono">
                 &copy; 2026 Yuyang Engineering Co., Ltd. All Rights Reserved.
             </div>
         </div>
     </footer>
+
+    <!-- 互動拉桿與 4 場景切換腳本 -->
+    <script>
+        (function() {
+            var scenes = {
+                bath: {
+                    before: './images/bath-before.jpg',
+                    after: './images/bath-after.jpg',
+                    badge: '高風險超標實證',
+                    badgeClass: 'bg-red-100 text-red-700',
+                    title: '浴室 B 門框：表面乾淨無異狀，門檻下方卻爆表 3.7 紫紅超標',
+                    boxClass: 'bg-red-50 border-red-500',
+                    desc: '<strong class="text-red-700">檢測發現：</strong>肉眼看是一面雪白無瑕的浴室門框，但透過水分子成像系統量化後，上半部皆為 1.0 乾燥安全值，門檻底部卻瞬間爆出 <strong>3.7 紫紅超標與 1.8 / 2.0 高風險熱區</strong>。上下界線精準區隔，讓屋主不用憑空猜測，直接鎖定門框滲水問題。'
+                },
+                bed2: {
+                    before: './images/bed2-before.jpg',
+                    after: './images/bed2-after.jpg',
+                    badge: '牆內大片擴散現形',
+                    badgeClass: 'bg-red-100 text-red-700',
+                    title: '次臥窗框右側：表面僅極輕微壁癌，牆內卻已藏著連片 1.8 高風險紅區',
+                    boxClass: 'bg-red-50 border-red-500',
+                    desc: '<strong class="text-red-700">檢測發現：</strong>原圖牆面平整、僅右側邊緣出現兩處極輕微壁癌標記（W1）；疊上 AI 水分子熱圖後，窗框右側內部已出現大面積 <strong>1.8 高風險紅區</strong>與 1.5～1.6 黃區擴散。提早抓出真實影響範圍，才能精準規劃修繕、避免盲目敲牆。'
+                },
+                master: {
+                    before: './images/master-before.jpg',
+                    after: './images/master-after.jpg',
+                    badge: '大晴天照樣測得出來',
+                    badgeClass: 'bg-amber-100 text-amber-800',
+                    title: '主臥窗框左下：窗外大晴天藍天白雲，系統仍穿透鎖定 1.8 深層積水點',
+                    boxClass: 'bg-amber-50 border-amber-500',
+                    desc: '<strong class="text-amber-800">檢測發現：</strong>很多屋主擔心「最近沒下雨測不準」——從窗外清楚可見當日是大晴天、室內表面也已風乾，系統依然穿透乾燥表層在窗框左下角抓出 <strong>1.8 高風險紅點</strong>與周邊中度風險黃區，完全不用苦等下雨天才能預約檢測。'
+                },
+                safe: {
+                    before: './images/safe-before.jpg',
+                    after: './images/safe-after.jpg',
+                    badge: '客觀中立・絕不浮報',
+                    badgeClass: 'bg-emerald-100 text-emerald-800',
+                    title: '主臥 B 欄上方：整面牆數值均為 1.2～1.3，明確判定為「安全區」',
+                    boxClass: 'bg-emerald-50 border-emerald-500',
+                    desc: '<strong class="text-emerald-800">檢測發現：</strong>我們最在乎數據公信力——沒有問題的牆面就清楚標示為灰色安全區（1.2～1.3），絕不為了推銷工程而誇大恐慌。對準備交屋的賣方而言，這更是證明「交屋當下牆面確實乾燥正常」的最佳客觀證據。'
+                }
+            };
+
+            var range = document.getElementById('ba-range');
+            var afterWrap = document.getElementById('ba-after-wrap');
+            var divider = document.getElementById('ba-divider');
+            var handle = document.getElementById('ba-handle');
+
+            function updateSlider(val) {
+                afterWrap.style.clipPath = 'inset(0 0 0 ' + val + '%)';
+                divider.style.left = val + '%';
+                handle.style.left = val + '%';
+            }
+            if (range) {
+                range.addEventListener('input', function(e) { updateSlider(e.target.value); });
+                updateSlider(50);
+            }
+
+            /* 切換 4 個場景 */
+            var tabs = document.querySelectorAll('.scene-tab');
+            var baBefore = document.getElementById('ba-before-img');
+            var baAfter = document.getElementById('ba-after-img');
+            var sideBefore = document.getElementById('side-before-img');
+            var sideAfter = document.getElementById('side-after-img');
+            var badgeEl = document.getElementById('scene-badge');
+            var titleEl = document.getElementById('scene-title');
+            var boxEl = document.getElementById('scene-box');
+            var descEl = document.getElementById('scene-desc');
+
+            tabs.forEach(function(tab) {
+                tab.addEventListener('click', function() {
+                    var key = tab.getAttribute('data-scene');
+                    var data = scenes[key];
+                    if (!data) return;
+
+                    tabs.forEach(function(t) { t.classList.remove('is-active'); });
+                    tab.classList.add('is-active');
+
+                    baBefore.src = data.before;
+                    baAfter.src = data.after;
+                    sideBefore.src = data.before;
+                    sideAfter.src = data.after;
+
+                    badgeEl.textContent = data.badge;
+                    badgeEl.className = 'inline-block text-xs font-black px-3 py-1 rounded-full mb-2 ' + data.badgeClass;
+                    titleEl.textContent = data.title;
+                    boxEl.className = 'mt-5 p-5 rounded-xl border-l-4 ' + data.boxClass;
+                    descEl.innerHTML = data.desc;
+
+                    if (range) {
+                        range.value = 50;
+                        updateSlider(50);
+                    }
+                });
+            });
+
+            /* 切換「左右拉桿」與「雙圖並排」模式 */
+            var btnSlider = document.getElementById('btn-mode-slider');
+            var btnSide = document.getElementById('btn-mode-side');
+            var viewSlider = document.getElementById('view-slider');
+            var viewSide = document.getElementById('view-side');
+
+            btnSlider.addEventListener('click', function() {
+                btnSlider.classList.add('is-active');
+                btnSlider.classList.remove('text-slate-700');
+                btnSide.classList.remove('is-active');
+                btnSide.classList.add('text-slate-700');
+                viewSlider.classList.remove('hidden');
+                viewSide.classList.add('hidden');
+            });
+            btnSide.addEventListener('click', function() {
+                btnSide.classList.add('is-active');
+                btnSide.classList.remove('text-slate-700');
+                btnSlider.classList.remove('is-active');
+                btnSlider.classList.add('text-slate-700');
+                viewSide.classList.remove('hidden');
+                viewSlider.classList.add('hidden');
+            });
+        })();
+    </script>
 
 </body>
 </html>
